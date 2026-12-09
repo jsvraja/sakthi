@@ -20,7 +20,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           mkdir -p site
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
-            set ftp:ssl-force true;
+            debug 3; set net:max-retries 2; set net:timeout 20; set ftp:ssl-force true;
             mirror --verbose --parallel=4 \
               --exclude-glob .ftp-deploy-sync-state.json \
               --exclude-glob error_log --exclude cgi-bin/ --exclude .well-known/ --exclude preview/ \
