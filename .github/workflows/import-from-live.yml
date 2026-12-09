@@ -23,7 +23,7 @@ jobs:
             set ftp:ssl-force true;
             mirror --verbose --parallel=4 \
               --exclude-glob .ftp-deploy-sync-state.json \
-              --exclude-glob error_log --exclude cgi-bin/ --exclude .well-known/ \
+              --exclude-glob error_log --exclude cgi-bin/ --exclude .well-known/ --exclude preview/ \
               $LIVE_DIR site/; quit"
       - name: Commit snapshot
         run: |

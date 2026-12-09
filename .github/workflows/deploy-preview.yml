@@ -1,4 +1,4 @@
-# Deploys any change branch to the preview subdomain so Sakthi can check it first.
+# Deploys any change branch to the www.sakthivelraja.com/preview/ so Sakthi can check it first.
 name: Deploy preview
 on:
   push:
@@ -21,4 +21,4 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           local-dir: ./site/
-          server-dir: ${{ vars.PREVIEW_DIR || 'preview.sakthivelraja.com/' }}
+          server-dir: ${{ vars.PREVIEW_DIR || 'public_html/preview/' }}
