@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0FLV4PYGDG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-0FLV4PYGDG');
+</script>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TXHMVRDP');</script>
+<!-- End Google Tag Manager -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Office Campus Animation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        html, body {
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #a0d2eb; /* Light blue sky */
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        canvas {
+            display: block;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            background-color: #c9e2f4; /* Slightly lighter blue for canvas background */
+            width: 100%;
+            height: 100%;
+        }
+        .info-box {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10;
+            text-align: center;
+            color: #334155;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .controls-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10;
+            text-align: center;
+            color: #334155;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TXHMVRDP"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+    <div class="info-box">Welcome to our Office Campus!</div>
+    <div class="controls-box">Drag mouse to explore, or watch the automatic tour.</div>
+    <script>
+        let scene, camera, renderer;
+        let cameraOrbitRadius = 300;
+        let cameraOrbitSpeed = 0.0005; // Slower orbit for a tour
+        let buildings = [];
+        let trees = [];
+        let employees = []; // Array to hold employee meshes
+        let benches = []; // Array to hold bench meshes
+        let helicopter; // Helicopter mesh
+        let bucketBuildingGroup; // Declared globally so it's accessible in animate()
+        const HELICOPTER_ORBIT_RADIUS = 100; // Distance from bucket building
+        const HELICOPTER_ORBIT_SPEED = 0.002; // Speed of helicopter orbit
+        const EMPLOYEE_SPEED = 0.5; // Speed of employee movement
+
+        let isMouseDown = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        // Function to create a simple office building with windows
+        function createBuilding(width, height, depth, color, windowColor) {
+            const buildingGroup = new THREE.Group();
+
+            const buildingMaterial = new THREE.MeshLambertMaterial({ color: color });
+            const buildingBody = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), buildingMaterial);
+            buildingBody.position.y = height / 2;
+            buildingBody.castShadow = true;
+            buildingBody.receiveShadow = true;
+            buildingGroup.add(buildingBody);
+
+            // Add windows
+            const windowMaterial = new THREE.MeshLambertMaterial({ color: windowColor });
+            const windowWidth = width * 0.15;
+            const windowHeight = height * 0.1;
+            const windowSpacingX = width * 0.05;
+            const windowSpacingY = height * 0.05;
+
+            // Calculate number of windows per side
+            const numWindowsX = Math.floor(width / (windowWidth + windowSpacingX));
+            const numWindowsY = Math.floor(height / (windowHeight + windowSpacingY));
+            const numWindowsZ = Math.floor(depth / (windowWidth + windowSpacingX)); // Using windowWidth for depth spacing
+
+            // Front/Back windows
+            for (let i = 0; i < numWindowsX; i++) {
+                for (let j = 0; j < numWindowsY; j++) {
+                    const xOffset = (i - numWindowsX / 2 + 0.5) * (windowWidth + windowSpacingX);
+                    const yOffset = (j * (windowHeight + windowSpacingY)) + windowHeight / 2 + (height * 0.1); // Offset from bottom
+                    
+                    const windowFront = new THREE.Mesh(new THREE.BoxGeometry(windowWidth, windowHeight, 0.5), windowMaterial);
+                    windowFront.position.set(xOffset, yOffset, depth / 2 + 0.25);
+                    buildingGroup.add(windowFront);
+
+                    const windowBack = new THREE.Mesh(new THREE.BoxGeometry(windowWidth, windowHeight, 0.5), windowMaterial);
+                    windowBack.position.set(xOffset, yOffset, -depth / 2 - 0.25);
+                    buildingGroup.add(windowBack);
+                }
+            }
+
+            // Left/Right windows
+            for (let i = 0; i < numWindowsZ; i++) {
+                for (let j = 0; j < numWindowsY; j++) {
+                    const zOffset = (i - numWindowsZ / 2 + 0.5) * (windowWidth + windowSpacingX);
+                    const yOffset = (j * (windowHeight + windowSpacingY)) + windowHeight / 2 + (height * 0.1);
+                    
+                    const windowLeft = new THREE.Mesh(new THREE.BoxGeometry(0.5, windowHeight, windowWidth), windowMaterial);
+                    windowLeft.position.set(-width / 2 - 0.25, yOffset, zOffset);
+                    buildingGroup.add(windowLeft);
+
+                    const windowRight = new THREE.Mesh(new THREE.BoxGeometry(0.5, windowHeight, windowWidth), windowMaterial);
+                    windowRight.position.set(width / 2 + 0.25, yOffset, zOffset);
+                    buildingGroup.add(windowRight);
+                }
+            }
+
+            return buildingGroup;
+        }
+
+        // Function to create a simple tree
+        function createTree() {
+            const tree = new THREE.Group();
+
+            // Trunk
+            const trunkGeometry = new THREE.CylinderGeometry(2, 3, 15, 8);
+            const trunkMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 }); // Brown
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.position.y = 7.5; // Half of trunk height
+            tree.add(trunk);
+
+            // Leaves (simplified as a cone or sphere)
+            const leavesGeometry = new THREE.ConeGeometry(10, 20, 16); // Radius, height, segments
+            const leavesMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 }); // Forest Green
+            const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+            leaves.position.y = 15 + 10; // On top of the trunk
+            tree.add(leaves);
+
+            tree.castShadow = true;
+            return tree;
+        }
+
+        // Function to create a simple employee mesh with more professional look
+        function createEmployee(bodyColor, skinColor) {
+            const employee = new THREE.Group();
+
+            // Body (torso)
+            const torsoHeight = 7;
+            const torsoWidth = 4;
+            const torsoDepth = 2;
+            const torsoGeometry = new THREE.BoxGeometry(torsoWidth, torsoHeight, torsoDepth);
+            const torsoMaterial = new THREE.MeshLambertMaterial({ color: bodyColor });
+            const torso = new THREE.Mesh(torsoGeometry, torsoMaterial);
+            torso.position.y = torsoHeight / 2 + 5; // Position above ground, leave space for legs
+            employee.add(torso);
+
+            // Head (sphere)
+            const headRadius = 2;
+            const headGeometry = new THREE.SphereGeometry(headRadius, 16, 16);
+            const headMaterial = new THREE.MeshLambertMaterial({ color: skinColor });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = torso.position.y + torsoHeight / 2 + headRadius; // Position on top of the torso
+            employee.add(head);
+
+            // Legs (two cylinders)
+            const legHeight = 5;
+            const legRadius = 1.5;
+            const legGeometry = new THREE.BoxGeometry(legRadius * 2, legHeight, legRadius * 2); // Changed to Box for simpler sitting
+            const legMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 }); // Dark grey/black for pants
+            
+            const leg1 = new THREE.Mesh(legGeometry, legMaterial);
+            leg1.position.set(-torsoWidth / 4, legHeight / 2, 0); // Position left leg
+            employee.add(leg1);
+
+            const leg2 = new THREE.Mesh(new THREE.BoxGeometry(legRadius * 2, legHeight, legRadius * 2), legMaterial);
+            leg2.position.set(torsoWidth / 4, legHeight / 2, 0); // Position right leg
+            employee.add(leg2);
+
+            // Arms (two cylinders)
+            const armHeight = 6;
+            const armRadius = 1;
+            const armGeometry = new THREE.CylinderGeometry(armRadius, armRadius, armHeight, 8);
+            const armMaterial = new THREE.MeshLambertMaterial({ color: bodyColor }); // Match body color for sleeves
+
+            const arm1 = new THREE.Mesh(armGeometry, armMaterial);
+            arm1.position.set(-torsoWidth / 2 - armRadius, torso.position.y + torsoHeight / 4, 0);
+            arm1.rotation.z = Math.PI / 2; // Rotate to be horizontal
+            employee.add(arm1);
+
+            const arm2 = new THREE.Mesh(armGeometry, armMaterial);
+            arm2.position.set(torsoWidth / 2 + armRadius, torso.position.y + torsoHeight / 4, 0);
+            arm2.rotation.z = -Math.PI / 2; // Rotate to be horizontal
+            employee.add(arm2);
+
+            employee.castShadow = true;
+            employee.userData.walkDirection = new THREE.Vector3(1, 0, 0); // Initial walk direction
+            employee.userData.pathProgress = 0; // Progress along a path
+            return employee;
+        }
+
+        // Function to create a simple helicopter mesh
+        function createHelicopter(color) {
+            const heli = new THREE.Group();
+
+            // Main Body
+            const bodyGeometry = new THREE.BoxGeometry(10, 8, 30);
+            const bodyMaterial = new THREE.MeshLambertMaterial({ color: color });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            heli.add(body);
+
+            // Tail Boom
+            const tailBoomGeometry = new THREE.BoxGeometry(3, 3, 15);
+            const tailBoomMaterial = new THREE.MeshLambertMaterial({ color: 0x555555 });
+            const tailBoom = new THREE.Mesh(tailBoomGeometry, tailBoomMaterial);
+            tailBoom.position.set(0, 2, -20);
+            heli.add(tailBoom);
+
+            // Main Rotor (pole)
+            const mainRotorPoleGeometry = new THREE.CylinderGeometry(1, 1, 5, 8);
+            const mainRotorPoleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+            const mainRotorPole = new THREE.Mesh(mainRotorPoleGeometry, mainRotorPoleMaterial);
+            mainRotorPole.position.y = 8;
+            heli.add(mainRotorPole);
+
+            // Main Rotor Blades
+            const mainBladeGeometry = new THREE.BoxGeometry(2, 0.5, 40);
+            const mainBladeMaterial = new THREE.MeshLambertMaterial({ color: 0x222222 });
+            const mainBlade1 = new THREE.Mesh(mainBladeGeometry, mainBladeMaterial);
+            mainBlade1.position.y = 10.5;
+            heli.add(mainBlade1);
+            const mainBlade2 = new THREE.Mesh(mainBladeGeometry, mainBladeMaterial);
+            mainBlade2.position.y = 10.5;
+            mainBlade2.rotation.y = Math.PI / 2;
+            heli.add(mainBlade2);
+
+            // Tail Rotor (pole)
+            const tailRotorPoleGeometry = new THREE.CylinderGeometry(0.5, 0.5, 5, 8);
+            const tailRotorPoleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+            const tailRotorPole = new THREE.Mesh(tailRotorPoleGeometry, tailRotorPoleMaterial);
+            tailRotorPole.position.set(0, 4, -27);
+            tailRotorPole.rotation.z = Math.PI / 2; // Rotate to be horizontal
+            heli.add(tailRotorPole);
+
+            // Tail Rotor Blades
+            const tailBladeGeometry = new THREE.BoxGeometry(1, 0.5, 8);
+            const tailBladeMaterial = new THREE.MeshLambertMaterial({ color: 0x222222 });
+            const tailBlade1 = new THREE.Mesh(tailBladeGeometry, tailBladeMaterial);
+            tailBlade1.position.set(0, 4, -27);
+            heli.add(tailBlade1);
+            const tailBlade2 = new THREE.Mesh(tailBladeGeometry, tailBladeMaterial);
+            tailBlade2.position.set(0, 4, -27);
+            tailBlade2.rotation.y = Math.PI / 2;
+            heli.add(tailBlade2);
+
+
+            heli.castShadow = true;
+            return heli;
+        }
+
+        // Function to create a simple bench
+        function createBench() {
+            const benchGroup = new THREE.Group();
+
+            // Legs
+            const legHeight = 4;
+            const legWidth = 1;
+            const legDepth = 1;
+            const legMaterial = new THREE.MeshLambertMaterial({ color: 0x5a2d0c }); // Darker brown
+            
+            // Positions relative to the bench group's center
+            const legOffset = 7; // Half of seat width minus leg width/2
+            const depthOffset = 2; // Half of seat depth minus leg depth/2
+
+            // Front left leg
+            const leg1 = new THREE.Mesh(new THREE.BoxGeometry(legWidth, legHeight, legDepth), legMaterial);
+            leg1.position.set(-legOffset, legHeight / 2, depthOffset);
+            benchGroup.add(leg1);
+
+            // Front right leg
+            const leg2 = new THREE.Mesh(new THREE.BoxGeometry(legWidth, legHeight, legDepth), legMaterial);
+            leg2.position.set(legOffset, legHeight / 2, depthOffset);
+            benchGroup.add(leg2);
+
+            // Back left leg
+            const leg3 = new THREE.Mesh(new THREE.BoxGeometry(legWidth, legHeight, legDepth), legMaterial);
+            leg3.position.set(-legOffset, legHeight / 2, -depthOffset);
+            benchGroup.add(leg3);
+
+            // Back right leg
+            const leg4 = new THREE.Mesh(new THREE.BoxGeometry(legWidth, legHeight, legDepth), legMaterial);
+            leg4.position.set(legOffset, legHeight / 2, -depthOffset);
+            benchGroup.add(leg4);
+
+            // Seat
+            const seatWidth = 15;
+            const seatHeight = 2;
+            const seatDepth = 5;
+            const seatGeometry = new THREE.BoxGeometry(seatWidth, seatHeight, seatDepth);
+            const seatMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 }); // Brown wood
+            const seat = new THREE.Mesh(seatGeometry, seatMaterial);
+            seat.position.y = legHeight + seatHeight / 2; // Position seat on top of legs
+            benchGroup.add(seat);
+
+            benchGroup.castShadow = true;
+            benchGroup.receiveShadow = true;
+            
+            // Store bench dimensions for positioning sitting employees
+            benchGroup.userData.seatHeight = seatHeight;
+            benchGroup.userData.totalHeight = legHeight + seatHeight; // Total height from ground to top of seat
+            benchGroup.userData.seatDepth = seatDepth;
+            benchGroup.userData.seatWidth = seatWidth;
+
+            return benchGroup;
+        }
+
+
+        // Initialize the 3D scene
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xa0d2eb); // Light blue sky
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(cameraOrbitRadius, 100, 0); // Initial position for orbit
+            camera.lookAt(0, 0, 0); // Look at the center of the campus
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x606060); // Soft ambient light
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(200, 300, 150);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 1000;
+            directionalLight.shadow.camera.left = -400;
+            directionalLight.shadow.camera.right = 400;
+            directionalLight.shadow.camera.top = 400;
+            directionalLight.shadow.camera.bottom = -400;
+            scene.add(directionalLight);
+
+            // Ground
+            const groundGeometry = new THREE.PlaneGeometry(800, 800);
+            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0x82b746 }); // Green grass
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Specific Buildings based on user request - Declare carParkingGroup here
+            const modernBuildingColor = 0xbbd0ff;
+            const glassWindowColor = 0x6699cc;
+
+            // Building 1: Car Parking - Door Key (12 floors)
+            // Approximating a door key shape from top view
+            const carParkingGroup = new THREE.Group();
+            const carParkingHeight = 12 * 10; // 12 floors * 10 units/floor
+
+            // Rectangular part of the key
+            const rectWidth = 60;
+            const rectDepth = 40;
+            const rectBody = new THREE.Mesh(new THREE.BoxGeometry(rectWidth, carParkingHeight, rectDepth), new THREE.MeshLambertMaterial({ color: 0xaaaaaa }));
+            rectBody.position.y = carParkingHeight / 2;
+            carParkingGroup.add(rectBody);
+
+            // Curved part of the key (simplified as a cylinder or rounded box)
+            const curveRadius = 30;
+            const curveBody = new THREE.Mesh(new THREE.CylinderGeometry(curveRadius, curveRadius, carParkingHeight, 32), new THREE.MeshLambertMaterial({ color: 0xaaaaaa }));
+            curveBody.position.y = carParkingHeight / 2;
+            curveBody.position.x = -rectWidth / 2 - curveRadius / 2; // Position next to the rectangle
+            carParkingGroup.add(curveBody);
+
+            // Add windows to car parking (simplified)
+            const cpWindowMaterial = new THREE.MeshLambertMaterial({ color: 0x555555 });
+            const cpWindowWidth = 5;
+            const cpWindowHeight = 8;
+            const cpWindowSpacing = 10;
+
+            // Windows on rectangular part
+            for (let i = 0; i < 2; i++) { // Two rows front/back
+                for (let j = 0; j < Math.floor(carParkingHeight / cpWindowSpacing); j++) {
+                    const zOffset = i === 0 ? rectDepth / 2 + 0.5 : -rectDepth / 2 - 0.5;
+                    const yOffset = j * cpWindowSpacing + cpWindowHeight / 2 + 5;
+                    for (let k = 0; k < Math.floor(rectWidth / cpWindowSpacing); k++) {
+                         const xOffset = (k - Math.floor(rectWidth / cpWindowSpacing) / 2 + 0.5) * cpWindowSpacing;
+                         const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(cpWindowWidth, cpWindowHeight, 0.5), cpWindowMaterial);
+                         windowMesh.position.set(xOffset, yOffset, zOffset);
+                         carParkingGroup.add(windowMesh);
+                    }
+                }
+            }
+            // Windows on curved part (simplified)
+            for (let j = 0; j < Math.floor(carParkingHeight / cpWindowSpacing); j++) {
+                const yOffset = j * cpWindowSpacing + cpWindowHeight / 2 + 5;
+                const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(cpWindowWidth, cpWindowHeight, 0.5), cpWindowMaterial);
+                windowMesh.position.set(-rectWidth / 2 - curveRadius, yOffset, 0); // Approx position
+                windowMesh.rotation.y = Math.PI / 2;
+                carParkingGroup.add(windowMesh);
+            }
+
+
+            carParkingGroup.position.set(-250, 0, 0); // Position in front of the 4-way lane
+            buildings.push(carParkingGroup);
+            scene.add(carParkingGroup);
+
+
+            // --- Road Network (Original) ---
+            const roadMaterial = new THREE.MeshLambertMaterial({ color: 0x555555 });
+            const laneMarkingMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const roadWidth = 50;
+            const markingWidth = 2;
+            const markingLength = 10;
+            const markingSpacing = 15;
+            const halfRoad = roadWidth / 2;
+
+            const mainRoadNetworkX1 = 0;
+            const mainRoadNetworkZ1 = 0;
+
+            // Main horizontal road 1
+            const mainRoadH1 = new THREE.Mesh(new THREE.BoxGeometry(700, 1, roadWidth), roadMaterial);
+            mainRoadH1.position.y = 0.5;
+            mainRoadH1.position.x = mainRoadNetworkX1;
+            mainRoadH1.position.z = mainRoadNetworkZ1;
+            mainRoadH1.receiveShadow = true;
+            scene.add(mainRoadH1);
+
+            // Lane markings for horizontal road 1
+            for (let i = -2; i <= 2; i++) { // 5 markings on each side
+                if (i === 0) continue; // Skip center for intersection
+                const xPos = i * markingSpacing;
+                const marking1H1 = new THREE.Mesh(new THREE.BoxGeometry(markingLength, 0.1, markingWidth), laneMarkingMaterial);
+                marking1H1.position.set(mainRoadNetworkX1 + xPos, 0.6, mainRoadNetworkZ1 + halfRoad - 5);
+                scene.add(marking1H1);
+                const marking2H1 = new THREE.Mesh(new THREE.BoxGeometry(markingLength, 0.1, markingWidth), laneMarkingMaterial);
+                marking2H1.position.set(mainRoadNetworkX1 + xPos, 0.6, mainRoadNetworkZ1 - halfRoad + 5);
+                scene.add(marking2H1);
+            }
+            
+            // Building 2: Bucket Model with Glass (12 floors) - Updated to look like Zoho building
+            bucketBuildingGroup = new THREE.Group(); // Declared globally
+            const bucketHeight = 12 * 10; // 12 floors * 10 units/floor
+            const baseRadius = 60; // Wider at bottom
+            const topRadius = 70; // Increased top radius from 50 to 70
+            const segments = 64; // More segments for smoother curve
+
+            // Main body of the building (tapered cylinder for bucket shape)
+            const mainBodyGeometryBucket = new THREE.CylinderGeometry(topRadius, baseRadius, bucketHeight, segments);
+            const mainBodyMaterialBucket = new THREE.MeshLambertMaterial({ color: 0x4a90e2, transparent: true, opacity: 0.8 }); // Blueish glass
+            const mainBodyBucket = new THREE.Mesh(mainBodyGeometryBucket, mainBodyMaterialBucket);
+            mainBodyBucket.position.y = bucketHeight / 2;
+            mainBodyBucket.scale.x = 0.8; // Make it slightly oval
+            mainBodyBucket.castShadow = true;
+            mainBodyBucket.receiveShadow = true;
+            bucketBuildingGroup.add(mainBodyBucket);
+
+            // Horizontal bands (simulated by thin cylinders)
+            const bandMaterial = new THREE.MeshLambertMaterial({ color: 0x336699 }); // Darker blue for bands
+            const bandThickness = 2;
+            const floorHeight = bucketHeight / 12;
+
+            for (let i = 0; i <= 12; i++) { // 12 floors + top band
+                const bandRadius = baseRadius - (baseRadius - topRadius) * (i / 12);
+                const bandGeometry = new THREE.CylinderGeometry(bandRadius * 0.99, bandRadius * 1.01, bandThickness, segments); // Slightly wider than building
+                const band = new THREE.Mesh(bandGeometry, bandMaterial);
+                band.position.y = i * floorHeight;
+                band.scale.x = 0.8; // Match oval shape
+                bucketBuildingGroup.add(band);
+            }
+
+            // Recessed section (simplified as a dark box)
+            const recessedWidth = 40;
+            const recessedHeight = 20;
+            const recessedDepth = 10;
+            const recessedMaterial = new THREE.MeshLambertMaterial({ color: 0x1a1a1a }); // Very dark
+            const recessedSection = new THREE.Mesh(new THREE.BoxGeometry(recessedWidth, recessedHeight, recessedDepth), recessedMaterial);
+            recessedSection.position.set(0, bucketHeight * 0.7, -baseRadius * 0.8 * 0.8); // Position higher up, slightly recessed
+            recessedSection.rotation.y = Math.PI / 2; // Rotate if needed
+            bucketBuildingGroup.add(recessedSection);
+
+
+            bucketBuildingGroup.position.set(200, 0, 0);
+            buildings.push(bucketBuildingGroup);
+            scene.add(bucketBuildingGroup);
+
+
+            // Cafeteria (No floors, with terrace - right of Building 2)
+            const cafeteriaHeight = 15;
+            const cafeteriaWidth = 60;
+            const cafeteriaDepth = 60;
+            const cafeteria = new THREE.Mesh(
+                new THREE.BoxGeometry(cafeteriaWidth, cafeteriaHeight, cafeteriaDepth),
+                new THREE.MeshLambertMaterial({ color: 0xdeb887 }) // BurlyWood color
+            );
+            cafeteria.position.y = cafeteriaHeight / 2;
+            // Adjusted position to move it to the right
+            cafeteria.position.x = bucketBuildingGroup.position.x + baseRadius + cafeteriaWidth / 2 + 80; // Moved to the right
+            cafeteria.position.z = bucketBuildingGroup.position.z;
+            cafeteria.castShadow = true;
+            cafeteria.receiveShadow = true;
+            scene.add(cafeteria);
+
+            // Cafeteria Terrace
+            const terraceGeometry = new THREE.BoxGeometry(cafeteriaWidth * 0.8, 2, cafeteriaDepth * 0.8);
+            const terraceMaterial = new THREE.MeshLambertMaterial({ color: 0x666666 });
+            const terrace = new THREE.Mesh(terraceGeometry, terraceMaterial);
+            terrace.position.y = cafeteriaHeight + 1; // On top of cafeteria
+            terrace.position.x = cafeteria.position.x;
+            terrace.position.z = cafeteria.position.z;
+            scene.add(terrace);
+
+
+            // Trees
+            const numTrees = 30;
+            for (let i = 0; i < numTrees; i++) {
+                const tree = createTree();
+                // Random position within campus bounds, avoiding roads and buildings too closely
+                let x, z;
+                let validPosition = false;
+                while (!validPosition) {
+                    x = (Math.random() - 0.5) * 700; // -350 to 350
+                    z = (Math.random() - 0.5) * 700; // -350 to 350
+
+                    // Check if near roads
+                    const nearHorizontalRoad1 = Math.abs(z - mainRoadNetworkZ1) < 30;
+                    
+                    if (nearHorizontalRoad1) {
+                        continue;
+                    }
+
+                    // Check if too close to specific buildings
+                    let tooCloseToSpecificBuilding = false;
+                    const specificBuildingFootprints = [
+                        { x: carParkingGroup.position.x, z: carParkingGroup.position.z, sizeX: rectWidth + curveRadius, sizeZ: Math.max(rectDepth, curveRadius * 2) },
+                        { x: bucketBuildingGroup.position.x, z: bucketBuildingGroup.position.z, sizeX: baseRadius * 2 * bucketBuildingGroup.scale.x, sizeZ: baseRadius * 2 },
+                        { x: cafeteria.position.x, z: cafeteria.position.z, sizeX: cafeteriaWidth, sizeZ: cafeteriaDepth }
+                    ];
+
+                    for (const fp of specificBuildingFootprints) {
+                        const dist = Math.sqrt(Math.pow(x - fp.x, 2) + Math.pow(z - fp.z, 2));
+                        if (dist < Math.max(fp.sizeX, fp.sizeZ) / 2 + 20) { // Add a buffer
+                            tooCloseToSpecificBuilding = true;
+                            break;
+                        }
+                    }
+                    if (tooCloseToSpecificBuilding) {
+                        continue;
+                    }
+                    validPosition = true;
+                }
+                tree.position.set(x, 0, z);
+                trees.push(tree);
+                scene.add(tree);
+            }
+
+            // Benches
+            const numBenches = 5;
+            const benchPositions = [
+                { x: -100, z: 150, rotation: Math.PI / 4 },
+                { x: 100, z: 150, rotation: -Math.PI / 4 },
+                { x: -150, z: -100, rotation: -Math.PI / 2 },
+                { x: 150, z: -100, rotation: Math.PI / 2 },
+                { x: 0, z: 250, rotation: 0 }
+            ];
+
+            for (let i = 0; i < numBenches; i++) {
+                const bench = createBench();
+                bench.position.set(benchPositions[i].x, 0, benchPositions[i].z); // Bench group origin is at ground level
+                bench.rotation.y = benchPositions[i].rotation;
+                scene.add(bench);
+                benches.push(bench);
+            }
+
+            // Employees
+            const employeeBodyColors = [0x4682b4, 0x6a5acd, 0x708090, 0x5f9ea0, 0x1e90ff]; // Professional clothing colors
+            const employeeSkinColors = [0xFFA07A, 0xFFDAB9, 0xF5DEB3]; // Various skin tones
+            const numEmployees = 10;
+            const sittingEmployeesCount = 5; // Number of employees who will be sitting
+
+            // Keep track of occupied benches
+            const occupiedBenches = new Set();
+
+            for (let i = 0; i < numEmployees; i++) {
+                const bodyColor = employeeBodyColors[Math.floor(Math.random() * employeeBodyColors.length)];
+                const skinColor = employeeSkinColors[Math.floor(Math.random() * employeeSkinColors.length)];
+                const employee = createEmployee(bodyColor, skinColor);
+
+                if (i < sittingEmployeesCount && benches.length > 0) {
+                    // Try to find an unoccupied bench
+                    let benchIndex;
+                    let attempts = 0;
+                    do {
+                        benchIndex = Math.floor(Math.random() * benches.length);
+                        attempts++;
+                    } while (occupiedBenches.has(benchIndex) && attempts < benches.length * 2); // Prevent infinite loop if all benches are occupied
+
+                    if (!occupiedBenches.has(benchIndex)) {
+                        const targetBench = benches[benchIndex];
+                        
+                        // Position employee on the bench
+                        // Employee's base is at y=0 in its local coordinates.
+                        // Bench's seat top is at targetBench.userData.totalHeight.
+                        employee.position.set(
+                            targetBench.position.x + (Math.random() - 0.5) * (targetBench.userData.seatWidth * 0.6), // Randomize X on bench
+                            targetBench.userData.totalHeight, // Y position on top of the seat
+                            targetBench.position.z + (Math.random() - 0.5) * (targetBench.userData.seatDepth * 0.2) // Slight Z offset
+                        );
+                        employee.rotation.y = targetBench.rotation.y + Math.PI; // Face opposite to bench direction if needed, or adjust
+                        employee.userData.isSitting = true;
+                        occupiedBenches.add(benchIndex);
+                    } else {
+                        // Fallback: if no unoccupied bench found, make them walk
+                        employee.position.set(
+                            (Math.random() - 0.5) * 400, // Random X
+                            0, // On the ground
+                            (Math.random() - 0.5) * 400 // Random Z
+                        );
+                        employee.userData.walkDirection.set(Math.random() > 0.5 ? 1 : -1, 0, Math.random() > 0.5 ? 1 : -1).normalize();
+                        employee.userData.isSitting = false;
+                    }
+                } else {
+                    // Walking employees
+                    employee.position.set(
+                        (Math.random() - 0.5) * 400, // Random X
+                        0, // On the ground
+                        (Math.random() - 0.5) * 400 // Random Z
+                    );
+                    // Randomize initial direction
+                    employee.userData.walkDirection.set(Math.random() > 0.5 ? 1 : -1, 0, Math.random() > 0.5 ? 1 : -1).normalize();
+                    employee.userData.isSitting = false;
+                }
+                employees.push(employee);
+                scene.add(employee);
+            }
+
+            // Helicopter
+            helicopter = createHelicopter(0x888888); // Grey helicopter
+            helicopter.position.set(
+                bucketBuildingGroup.position.x + HELICOPTER_ORBIT_RADIUS,
+                bucketBuildingGroup.position.y + bucketBuildingGroup.children[0].geometry.parameters.height / 2 + 100, // Above the building
+                bucketBuildingGroup.position.z
+            );
+            scene.add(helicopter);
+
+
+            // Event Listeners for camera controls
+            document.addEventListener('mousemove', onDocumentMouseMove, false);
+            document.addEventListener('mousedown', onDocumentMouseDown, false);
+            document.addEventListener('mouseup', onDocumentMouseUp, false);
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Handle mouse movement for camera rotation
+        function onDocumentMouseMove(event) {
+            if (isMouseDown) {
+                const deltaX = event.clientX - lastMouseX;
+                const deltaY = event.clientY - lastMouseY;
+
+                // Rotate camera around the scene center (0, 0, 0)
+                const lookAtPoint = new THREE.Vector3(0, 0, 0);
+                const currentCameraPosition = camera.position.clone();
+                
+                // Translate camera to origin, rotate, then translate back
+                currentCameraPosition.sub(lookAtPoint);
+
+                // Rotate around Y-axis for horizontal movement
+                const quaternionX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -deltaX * 0.005);
+                currentCameraPosition.applyQuaternion(quaternionX);
+
+                // Rotate around X-axis for vertical movement (limited)
+                const tempCamera = camera.clone();
+                tempCamera.position.copy(currentCameraPosition);
+                tempCamera.lookAt(lookAtPoint); // Ensure it looks at the origin for correct rotation axis
+                const quaternionY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -deltaY * 0.005);
+                tempCamera.position.applyQuaternion(quaternionY);
+
+                // Apply vertical limits to prevent camera from going too far up/down or flipping
+                const newY = tempCamera.position.y;
+                if (newY > 20 && newY < 400) { // Adjust limits as needed
+                    currentCameraPosition.y = newY;
+                }
+                
+                currentCameraPosition.add(lookAtPoint);
+                camera.position.copy(currentCameraPosition);
+
+                camera.lookAt(lookAtPoint); // Always look at the center of the scene
+                
+                lastMouseX = event.clientX;
+                lastMouseY = event.clientY;
+            }
+        }
+
+        function onDocumentMouseDown(event) {
+            isMouseDown = true;
+            lastMouseX = event.clientX;
+            lastMouseY = event.clientY;
+        }
+
+        function onDocumentMouseUp(event) {
+            isMouseDown = false;
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Automatic camera orbit if not being manually controlled
+            if (!isMouseDown) {
+                const time = performance.now() * cameraOrbitSpeed;
+                camera.position.x = Math.cos(time) * cameraOrbitRadius;
+                camera.position.z = Math.sin(time) * cameraOrbitRadius;
+                camera.position.y = 100 + Math.sin(time * 0.5) * 50; // Add some vertical oscillation
+                camera.lookAt(0, 0, 0);
+            }
+
+            // Animate employees
+            employees.forEach(employee => {
+                if (!employee.userData.isSitting) { // Only move if not sitting
+                    employee.position.add(employee.userData.walkDirection.clone().multiplyScalar(EMPLOYEE_SPEED));
+
+                    // Simple boundary check and direction change for employees
+                    const bounds = 300; // Campus bounds
+                    if (Math.abs(employee.position.x) > bounds || Math.abs(employee.position.z) > bounds) {
+                        employee.userData.walkDirection.x *= -1; // Reverse X direction
+                        employee.userData.walkDirection.z *= -1; // Reverse Z direction
+                        employee.rotation.y = Math.atan2(employee.userData.walkDirection.x, employee.userData.walkDirection.z); // Face new direction
+                    }
+                }
+            });
+
+            // Animate helicopter rounding bucket building
+            if (helicopter && bucketBuildingGroup) { // Check if bucketBuildingGroup is defined
+                const time = performance.now() * HELICOPTER_ORBIT_SPEED;
+                const bucketBuildingCenter = new THREE.Vector3(
+                    bucketBuildingGroup.position.x,
+                    bucketBuildingGroup.position.y + bucketBuildingGroup.children[0].geometry.parameters.height / 2,
+                    bucketBuildingGroup.position.z
+                ); // Center of bucket building
+
+                helicopter.position.x = bucketBuildingCenter.x + Math.cos(time) * HELICOPTER_ORBIT_RADIUS;
+                helicopter.position.z = bucketBuildingCenter.z + Math.sin(time) * HELICOPTER_ORBIT_RADIUS;
+                helicopter.position.y = bucketBuildingCenter.y + 100 + Math.sin(time * 2) * 10; // Orbit height + vertical bobbing
+
+                helicopter.lookAt(bucketBuildingCenter); // Always look at the center of the bucket building
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize and start animation when window loads
+        window.onload = function () {
+            init();
+            animate();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML to Text Converter & Editor | Live Preview Tool</title>
+    <meta name="description" content="Convert plain text to HTML, edit tags, and see a live preview instantly. Supports text input and file uploads (.txt, .html).">
+    <meta name="keywords" content="HTML converter, text to HTML, HTML editor, live HTML preview, online HTML tool, web development, code editor">
+    <meta name="author" content="Power HTML to Text Converter & Editor">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.sakthivelraja.com/tools/html-conversion-tool.html">
+    <meta property="og:title" content="HTML to Text Converter & Editor | Live Preview Tool">
+    <meta property="og:description" content="Convert plain text to HTML, edit tags, and see a live preview instantly. Supports text input and file uploads (.txt, .html).">
+    <meta property="og:image" content="https://placehold.co/1200x630/6366f1/ffffff?text=HTML+Converter"> <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://www.sakthivelraja.com/tools/html-conversion-tool.html">
+    <meta property="twitter:title" content="HTML to Text Converter & Editor | Live Preview Tool">
+    <meta property="twitter:description" content="Convert plain text to HTML, edit tags, and see a live preview instantly. Supports text input and file uploads (.txt, .html).">
+    <meta property="twitter:image" content="https://placehold.co/1200x630/6366f1/ffffff?text=HTML+Converter"> <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Light gray background */
+            color: #334155; /* Darker text color */
+            min-height: 100vh; /* Ensure body takes full viewport height */
+            display: flex;
+            flex-direction: column;
+        }
+        main {
+            flex-grow: 1; /* Allow main content to grow and fill available space */
+        }
+        textarea {
+            resize: vertical; /* Allow vertical resizing of text areas */
+        }
+        .file-upload-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #cbd5e1; /* border-slate-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            padding: 1.5rem; /* p-6 */
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease-in-out;
+            min-height: 10rem; /* Ensure upload box has enough height */
+        }
+        .file-upload-container:hover {
+            border-color: #6366f1; /* indigo-500 */
+        }
+        .file-upload-container input[type="file"] {
+            display: none; /* Hide the default file input */
+        }
+        /* Style for the preview area */
+        #previewArea {
+            border: 1px solid #e2e8f0; /* border-slate-200 */
+            background-color: #ffffff; /* bg-white */
+            padding: 1rem;
+            min-height: 200px; /* Minimum height for preview */
+            overflow-y: auto; /* Scroll if content overflows */
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06); /* shadow-sm */
+        }
+    </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0FLV4PYGDG"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    
+      gtag('config', 'G-0FLV4PYGDG');
+    </script>
+    <!-- Google Tag Manager -->
+    <script>
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TXHMVRDP');
+    </script>
+    <!-- End Google Tag Manager -->
+</head>
+<body class="antialiased">
+    <header class="bg-indigo-600 text-white py-4 shadow-md rounded-b-xl">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-3xl font-bold">HTML Conversion Tool</h1>
+            <p class="text-indigo-200 text-lg mt-1">Paste content, generate HTML, edit tags, and preview!</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 md:py-12 flex-grow">
+        <div class="bg-white p-6 md:p-10 rounded-xl shadow-lg max-w-5xl mx-auto">
+
+            <div class="mb-8">
+                <label for="inputContent" class="block text-gray-700 text-lg font-semibold mb-3">
+                    Paste your content here or upload a file:
+                </label>
+                <div class="flex flex-col md:flex-row md:space-x-4 items-center">
+                    <div class="w-full md:w-1/2">
+                        <textarea
+                            id="inputContent"
+                            class="w-full p-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200 text-gray-800"
+                            rows="10"
+                            placeholder="Type or paste your text here. Each line will be treated as a potential paragraph or heading."></textarea>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col items-center justify-center mt-4 md:mt-0">
+                        <div class="text-center text-gray-600 font-medium mb-4 md:mb-0">OR</div>
+
+                        <label for="fileUpload" class="file-upload-container w-full">
+                            <svg class="w-12 h-12 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <span class="text-indigo-600 font-semibold">Click to upload</span> or drag and drop
+                            <span class="text-sm text-gray-500">(TXT or HTML file)</span>
+                            <input type="file" id="fileUpload" accept=".txt,.html" onchange="handleFileUpload(event)">
+                        </label>
+                        <p id="fileNameDisplay" class="text-sm text-gray-500 mt-2 text-center"></p>
+                    </div>
+                </div>
+
+                <div class="text-center mt-8">
+                    <button
+                        id="generateHtmlBtn"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-md transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        onclick="generateHtml()">
+                        Generate HTML
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12 pt-8 border-t border-gray-200">
+                <div>
+                    <label for="outputHtml" class="block text-gray-700 text-lg font-semibold mb-3">
+                        Generated HTML (editable):
+                    </label>
+                    <textarea
+                        id="outputHtml"
+                        class="w-full p-4 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200 text-gray-800 font-mono"
+                        rows="12"
+                        readonly></textarea>
+                    <p class="text-sm text-gray-500 mt-2">You can directly edit the HTML in this box.</p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-lg font-semibold mb-3">
+                        Live Preview:
+                    </label>
+                    <div id="previewArea" class="rounded-lg">
+                        <p class="text-gray-500 text-center text-sm py-8">
+                            Your generated HTML content will appear here.
+                        </p>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">This shows how your HTML will render.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 mt-8 rounded-t-xl shadow-inner">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 HTML Converter. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Generates HTML from the input text content and updates both code and preview.
+         * Basic conversion:
+         * - If a line is short (<= 50 chars) and starts with a capital letter, it's treated as an <h2>.
+         * - Otherwise, it's treated as a <p>.
+         * - Empty lines are ignored.
+         */
+        function generateHtml() {
+            const inputContent = document.getElementById('inputContent').value.trim(); // Trim whitespace
+            const outputHtmlElement = document.getElementById('outputHtml');
+            const previewAreaElement = document.getElementById('previewArea');
+
+            // Check if input content is empty
+            if (inputContent === '') {
+                outputHtmlElement.value = 'Error: Please enter some content or upload a file to generate HTML.';
+                outputHtmlElement.setAttribute('readonly', true); // Make it readonly again
+                previewAreaElement.innerHTML = '<p class="text-red-500 text-center text-sm py-8">No content to preview. Please enter text or upload a file.</p>';
+                return; // Stop execution
+            }
+
+            const lines = inputContent.split('\n');
+            let generatedHtml = '';
+
+            lines.forEach(line => {
+                const trimmedLine = line.trim();
+                if (trimmedLine.length > 0) {
+                    // Simple heuristic for headings: short line, starts with capital letter
+                    if (trimmedLine.length <= 50 && trimmedLine.match(/^[A-Z]/)) {
+                        generatedHtml += `  <h2>${trimmedLine}</h2>\n`;
+                    } else {
+                        generatedHtml += `  <p>${trimmedLine}</p>\n`;
+                    }
+                }
+            });
+
+            // Wrap the entire content in a <div> for better structure
+            const finalHtml = `<div>\n${generatedHtml}</div>`;
+
+            outputHtmlElement.value = finalHtml;
+            previewAreaElement.innerHTML = finalHtml; // Update preview
+
+            // Make the output textarea editable after generation
+            outputHtmlElement.removeAttribute('readonly');
+            outputHtmlElement.focus(); // Focus on the output for immediate editing
+        }
+
+        /**
+         * Handles file upload, reading content and populating the input textarea.
+         * @param {Event} event - The file input change event.
+         */
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            const inputContentElement = document.getElementById('inputContent');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const outputHtmlElement = document.getElementById('outputHtml'); // Added for error clearing
+            const previewAreaElement = document.getElementById('previewArea'); // Added for error clearing
+
+            if (file) {
+                fileNameDisplay.textContent = `File selected: ${file.name}`;
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    inputContentElement.value = e.target.result;
+                    // Clear any previous error messages when a file is loaded
+                    outputHtmlElement.value = '';
+                    outputHtmlElement.setAttribute('readonly', true);
+                    previewAreaElement.innerHTML = '<p class="text-gray-500 text-center text-sm py-8">Your generated HTML content will appear here.</p>';
+                };
+
+                reader.onerror = (e) => {
+                    fileNameDisplay.textContent = 'Error reading file.';
+                    console.error('File reading error:', e);
+                    outputHtmlElement.value = 'Error: Could not read the selected file.';
+                    outputHtmlElement.setAttribute('readonly', true);
+                    previewAreaElement.innerHTML = '<p class="text-red-500 text-center text-sm py-8">Error loading file.</p>';
+                };
+
+                reader.readAsText(file); // Read the file as text
+            } else {
+                fileNameDisplay.textContent = '';
+                inputContentElement.value = ''; // Clear input if no file selected
+                outputHtmlElement.value = ''; // Clear output
+                outputHtmlElement.setAttribute('readonly', true);
+                previewAreaElement.innerHTML = '<p class="text-gray-500 text-center text-sm py-8">Your generated HTML content will appear here.</p>';
+            }
+        }
+
+        // Live update preview when the output HTML is edited
+        document.addEventListener('DOMContentLoaded', () => {
+            const outputHtmlElement = document.getElementById('outputHtml');
+            const previewAreaElement = document.getElementById('previewArea');
+
+            // Listen for input events on the output HTML textarea
+            outputHtmlElement.addEventListener('input', () => {
+                // Only update preview if the output area is not showing an error message
+                if (!outputHtmlElement.value.startsWith('Error:')) {
+                    previewAreaElement.innerHTML = outputHtmlElement.value;
+                }
+            });
+
+            // Optional: Add drag and drop functionality for file upload
+            const fileUploadContainer = document.querySelector('.file-upload-container');
+            const fileUploadInput = document.getElementById('fileUpload');
+
+            fileUploadContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fileUploadContainer.classList.add('border-indigo-500');
+            });
+
+            fileUploadContainer.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fileUploadContainer.classList.remove('border-indigo-500');
+            });
+
+            fileUploadContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fileUploadContainer.classList.remove('border-indigo-500');
+
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    fileUploadInput.files = files; // Assign dropped files to the input
+                    handleFileUpload({ target: fileUploadInput }); // Trigger the handler
+                }
+            });
+        });
+    </script>
+</body>
+</html>
