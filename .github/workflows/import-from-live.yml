@@ -18,7 +18,7 @@ jobs:
           LIVE_DIR: ${{ vars.LIVE_DIR || 'public_html/' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          mkdir -p site
+          rm -rf site && mkdir -p site   # fresh snapshot of the server
           HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#[/:].*$##')
           [ "$HOST" != "$(printf '%s' "$FTP_SERVER")" ] && echo "Note: FTP_SERVER had extra parts (protocol/port/path/space); using host only."
           echo "FTP host being used: [${HOST}] (username length ${#FTP_USERNAME})"
