@@ -21,6 +21,7 @@ jobs:
           mkdir -p site
           HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#[/:].*$##')
           [ "$HOST" != "$(printf '%s' "$FTP_SERVER")" ] && echo "Note: FTP_SERVER had extra parts (protocol/port/path/space); using host only."
+          echo "FTP host being used: [${HOST}] (username length ${#FTP_USERNAME})"
           export LFTP_PASSWORD="$FTP_PASSWORD"
           lftp -e "debug 3; set net:max-retries 2; set net:timeout 20; set ftp:ssl-force true;
             open --env-password -u '$FTP_USERNAME' $HOST;
