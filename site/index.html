@@ -206,7 +206,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .cform input:focus,.cform textarea:focus{border-color:var(--lime)}
   .cform .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
   .fbot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-  .fmsg{color:var(--lime);font-size:.95rem}
+  .fmsg{font-size:.95rem;font-weight:600}.fmsg.ok{color:var(--lime)}.fmsg.bad{color:#ff8a65}
+  .ferr{display:block;font-style:normal;color:#ff8a65;font-size:.82rem;line-height:1.2;min-height:1.2em}
+  .cform .invalid{border-color:#ff6b4a}
+  .cform button:disabled{opacity:.6;cursor:wait}
   @media (max-width:560px){.frow{grid-template-columns:1fr}}
   .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,100px);opacity:0;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);padding:10px 20px;border-radius:999px;font-weight:600;transition:.4s;z-index:90}
   .toast.show{transform:translate(-50%,0);opacity:1}
@@ -399,10 +402,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <div class="row2">
       <form class="cform" id="cform" novalidate>
         <div class="frow">
-          <label><span>Name</span><input name="name" required maxlength="100" autocomplete="name"></label>
-          <label><span>Email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+          <label><span>Name</span><input name="name" required maxlength="100" autocomplete="name"><em class="ferr"></em></label>
+          <label><span>Email</span><input name="email" type="email" required maxlength="200" autocomplete="email"><em class="ferr"></em></label>
         </div>
-        <label><span>Message</span><textarea name="message" rows="4" required maxlength="5000"></textarea></label>
+        <label><span>Message</span><textarea name="message" rows="4" required maxlength="5000"></textarea><em class="ferr"></em></label>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <input type="hidden" name="t" id="ft">
         <div class="fbot">
@@ -429,14 +432,30 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.getElementById('yr').textContent=new Date().getFullYear();
   var form=document.getElementById('cform'),fmsg=document.getElementById('fmsg');
+  form.setAttribute('novalidate','');
   document.getElementById('ft').value=Date.now();
+  var emailRe=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function check(el){
+    var v=el.value.trim(),err='';
+    if(el.name==='name'&&!v)err='Please enter your name.';
+    if(el.name==='email')err=!v?'Please enter your email.':(!emailRe.test(v)?'This email doesn\'t look right (example: name@gmail.com).':'');
+    if(el.name==='message'&&!v)err='Please type your message.';
+    el.classList.toggle('invalid',!!err);el.parentNode.querySelector('.ferr').textContent=err;return !err;
+  }
+  var fields=[].slice.call(form.querySelectorAll('input[name=name],input[name=email],textarea'));
+  fields.forEach(function(el){
+    el.addEventListener('blur',function(){if(el.value)check(el)});
+    el.addEventListener('input',function(){if(el.classList.contains('invalid'))check(el)});
+  });
+  function say(t,ok){fmsg.textContent=t;fmsg.className='fmsg '+(ok?'ok':'bad')}
   form.addEventListener('submit',function(e){
     e.preventDefault();
-    if(!form.checkValidity()){fmsg.textContent='Please fill all fields with a valid email.';return}
-    var btn=form.querySelector('button');btn.disabled=true;fmsg.textContent='Sending…';
+    var bad=fields.filter(function(el){return !check(el)});
+    if(bad.length){bad[0].focus();say('Please fix the highlighted field'+(bad.length>1?'s':'')+'.',false);return}
+    var btn=form.querySelector('button');btn.disabled=true;say('Sending…',true);
     fetch('contact.php',{method:'POST',body:new FormData(form)}).then(function(r){return r.json()}).then(function(d){
-      fmsg.textContent=d.message;if(d.ok){form.reset();document.getElementById('ft').value=Date.now()}
-    }).catch(function(){fmsg.textContent='Could not send right now. Please try again later.'}).finally(function(){btn.disabled=false});
+      say(d.message,d.ok);if(d.ok){form.reset();document.getElementById('ft').value=Date.now()}
+    }).catch(function(){say('Could not send right now. Please try again later.',false)}).finally(function(){btn.disabled=false});
   });
 
   // reveal + counters

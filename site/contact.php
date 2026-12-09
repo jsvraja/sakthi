@@ -21,15 +21,16 @@ if (!empty($_POST['website'])) reply(true, 'Thanks!');
 
 // Bots submit instantly; people take a few seconds.
 $started = isset($_POST['t']) ? (int)$_POST['t'] : 0;
-if ($started <= 0 || (time() * 1000 - $started) < 3000) reply(false, 'Please try again in a moment.', 400);
+if ($started <= 0 || (time() * 1000 - $started) < 2000) reply(false, 'Please wait a second and press Send again.', 400);
 
 $name    = trim(str_replace(["\r", "\n"], ' ', $_POST['name'] ?? ''));
 $email   = trim($_POST['email'] ?? '');
 $message = trim($_POST['message'] ?? '');
 
 if ($name === '' || mb_strlen($name) > 100) reply(false, 'Please enter your name.', 400);
-if (!filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $email)) reply(false, 'Please enter a valid email.', 400);
-if (mb_strlen($message) < 5 || mb_strlen($message) > 5000) reply(false, 'Please write a short message.', 400);
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $email)) reply(false, 'This email doesn\'t look right (example: name@gmail.com).', 400);
+if ($message === '') reply(false, 'Please type your message.', 400);
+if (mb_strlen($message) > 5000) reply(false, 'Message is too long (max 5000 characters).', 400);
 if (preg_match_all('#https?://#i', $message) > 3) reply(false, 'Too many links in the message.', 400);
 
 // Simple per-IP rate limit.
