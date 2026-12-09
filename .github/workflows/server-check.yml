@@ -21,7 +21,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           export LFTP_PASSWORD="$FTP_PASSWORD"
           CMDS="set ftp:ssl-force true; open --env-password -u '$FTP_USERNAME' $FTP_SERVER;
-            cls -la /; cls -la /public_html/; cls -la /public_html/preview/; cls -la /domains/;"
+            cls -la /; cls -la /public_html/; cls -la /public_html/preview/; ls -la /domains/; ls -la /domains/*/; ls -la /domains/*/public_html/; cat /domains/*/public_html/.htaccess;"
           if [ "$FIX" = "true" ]; then
             CMDS="$CMDS chmod 755 /public_html/preview; find /public_html/preview > /tmp/list;"
           fi
