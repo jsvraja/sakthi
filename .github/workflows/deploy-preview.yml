@@ -3,6 +3,7 @@ name: Deploy preview
 on:
   push:
     branches: ['claude/**', 'preview/**']
+    paths: ['site/**']
   workflow_dispatch:
 concurrency: deploy-preview
 jobs:
