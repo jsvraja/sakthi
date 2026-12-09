@@ -7,6 +7,10 @@ on:
         description: "Set preview folders to 755 and files to 644"
         type: boolean
         default: false
+      delete_path:
+        description: "Folder or file under public_html/ to delete on the live server (e.g. public_html/old1)"
+        type: string
+        default: ""
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -17,6 +21,7 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FIX: ${{ inputs.fix_preview_permissions }}
+          DEL: ${{ inputs.delete_path }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           export LFTP_PASSWORD="$FTP_PASSWORD"
@@ -30,4 +35,9 @@ jobs:
             D=$(grep '/$' /tmp/list | sed 's#^#chmod 755 #; s#$#;#' | tr '\n' ' ')
             F=$(grep -v '/$' /tmp/list | sed 's#^#chmod 644 #; s#$#;#' | tr '\n' ' ')
             lftp -e "set ftp:ssl-force true; open --env-password -u '$FTP_USERNAME' $FTP_SERVER; $D $F cls -la /public_html/preview/; quit"
+          fi
+          if [ -n "$DEL" ]; then
+            case "$DEL" in public_html/?*) ;; *) echo "delete_path must start with public_html/"; exit 1;; esac
+            case "$DEL" in *..*|*'*'*|*' '*) echo "invalid path"; exit 1;; esac
+            lftp -e "set ftp:ssl-force true; open --env-password -u '$FTP_USERNAME' $FTP_SERVER; rm -r /$DEL; cls -la /public_html/; quit"
           fi
