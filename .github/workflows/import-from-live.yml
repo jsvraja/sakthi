@@ -1,0 +1,35 @@
+# One-click: copies the current live site (public_html) from the server into site/
+# and commits it to the branch this is run on. Run from the Actions tab.
+name: Import from live server
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public_html over FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          LIVE_DIR: ${{ vars.LIVE_DIR || 'public_html/' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          mkdir -p site
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+            set ftp:ssl-force true;
+            mirror --verbose --parallel=4 \
+              --exclude-glob .ftp-deploy-sync-state.json \
+              --exclude-glob error_log --exclude cgi-bin/ --exclude .well-known/ \
+              $LIVE_DIR site/; quit"
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Import current live site files"
+          git push

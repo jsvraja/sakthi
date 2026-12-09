@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      - name: Check site has files
+        id: check
+        run: echo "ok=$(find site -type f ! -name .gitkeep | head -1 | wc -l)" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.ok == '1'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
