@@ -1,0 +1,33 @@
+# Lists folder permissions on the server, and fixes the preview folder permissions if asked.
+name: Server check
+on:
+  workflow_dispatch:
+    inputs:
+      fix_preview_permissions:
+        description: "Set preview folders to 755 and files to 644"
+        type: boolean
+        default: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FIX: ${{ inputs.fix_preview_permissions }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          CMDS="set ftp:ssl-force true; open --env-password -u '$FTP_USERNAME' $FTP_SERVER;
+            cls -la /; cls -la /public_html/; cls -la /public_html/preview/; cls -la /domains/;"
+          if [ "$FIX" = "true" ]; then
+            CMDS="$CMDS chmod 755 /public_html/preview; find /public_html/preview > /tmp/list;"
+          fi
+          lftp -e "$CMDS quit"
+          if [ "$FIX" = "true" ]; then
+            D=$(grep '/$' /tmp/list | sed 's#^#chmod 755 #; s#$#;#' | tr '\n' ' ')
+            F=$(grep -v '/$' /tmp/list | sed 's#^#chmod 644 #; s#$#;#' | tr '\n' ' ')
+            lftp -e "set ftp:ssl-force true; open --env-password -u '$FTP_USERNAME' $FTP_SERVER; $D $F cls -la /public_html/preview/; quit"
+          fi
