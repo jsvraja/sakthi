@@ -19,8 +19,11 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           mkdir -p site
-          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
-            debug 3; set net:max-retries 2; set net:timeout 20; set ftp:ssl-force true;
+          HOST=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#[/:].*$##')
+          [ "$HOST" != "$(printf '%s' "$FTP_SERVER")" ] && echo "Note: FTP_SERVER had extra parts (protocol/port/path/space); using host only."
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp -e "debug 3; set net:max-retries 2; set net:timeout 20; set ftp:ssl-force true;
+            open --env-password -u '$FTP_USERNAME' $HOST;
             mirror --verbose --parallel=4 \
               --exclude-glob .ftp-deploy-sync-state.json \
               --exclude-glob error_log --exclude cgi-bin/ --exclude .well-known/ --exclude preview/ \
