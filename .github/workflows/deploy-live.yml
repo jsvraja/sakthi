@@ -1,0 +1,21 @@
+# Deploys the site to the live server (public_html) whenever main changes.
+# Changes reach main only after Sakthi approves the preview.
+name: Deploy to live
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy-live
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./site/
+          server-dir: ${{ vars.LIVE_DIR || 'public_html/' }}
