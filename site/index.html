@@ -199,6 +199,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   @keyframes drift{to{transform:translate(-120px,120px)}}
   footer{padding:20px 0 50px;display:flex;justify-content:space-between;color:var(--ink2);font-size:.9rem}
 
+  .cform{flex:1;min-width:280px;max-width:680px;display:grid;gap:14px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cform label{display:grid;gap:6px;font-size:.85rem;color:#b9b7ad}
+  .cform input,.cform textarea{font:inherit;font-size:1rem;color:var(--paper);background:#1d1d1b;border:1.5px solid #3a3a36;border-radius:14px;padding:13px 16px;outline:none;transition:border-color .25s;resize:vertical}
+  .cform input:focus,.cform textarea:focus{border-color:var(--lime)}
+  .cform .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .fbot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .fmsg{color:var(--lime);font-size:.95rem}
+  @media (max-width:560px){.frow{grid-template-columns:1fr}}
   .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,100px);opacity:0;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);padding:10px 20px;border-radius:999px;font-weight:600;transition:.4s;z-index:90}
   .toast.show{transform:translate(-50%,0);opacity:1}
 
@@ -388,13 +397,19 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <div class="kicker" style="color:var(--lime)">// say hello</div>
     <h2>Let's <span class="hl">connect.</span></h2>
     <div class="row2">
-      <div>
-        <a class="mail" href="mailto:jsvking@gmail.com">jsvking@gmail.com</a>
-        <div style="display:flex;gap:12px;margin-top:26px;flex-wrap:wrap">
-          <a href="mailto:jsvking@gmail.com" class="pill lime">Email me <span class="arr">→</span></a>
-          <button class="pill ghost" style="color:var(--paper);border-color:#5a5a55;cursor:pointer;font:inherit;font-weight:600" data-copy="jsvking@gmail.com">Copy email</button>
+      <form class="cform" id="cform" novalidate>
+        <div class="frow">
+          <label><span>Name</span><input name="name" required maxlength="100" autocomplete="name"></label>
+          <label><span>Email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
         </div>
-      </div>
+        <label><span>Message</span><textarea name="message" rows="4" required maxlength="5000"></textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="t" id="ft">
+        <div class="fbot">
+          <button class="pill lime" type="submit" style="border:0;cursor:pointer;font:inherit;font-weight:600">Send message <span class="arr">→</span></button>
+          <span class="fmsg" id="fmsg" role="status"></span>
+        </div>
+      </form>
       <div class="soc">
         <a href="https://www.linkedin.com/in/jsvraja/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg></a>
         <a href="https://x.com/jsvking" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.2 2h3.4l-7.4 8.5L23 22h-6.8l-5.3-7-6.1 7H1.4l7.9-9L1 2h7l4.8 6.4zM17 20h1.9L7.1 3.9H5.1z"/></svg></a>
@@ -408,16 +423,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </main>
 
 <footer class="wrap"><span>© <span id="yr">2026</span> Sakthivel Raja</span><span class="mono">React × AI · Chennai, India</span></footer>
-<div class="toast" id="toast">Email copied ✓</div>
 
 <script>
 (function(){
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.getElementById('yr').textContent=new Date().getFullYear();
-  var toast=document.getElementById('toast');
-  document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
-    navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);
-    toast.classList.add('show');setTimeout(function(){toast.classList.remove('show')},1800)}});
+  var form=document.getElementById('cform'),fmsg=document.getElementById('fmsg');
+  document.getElementById('ft').value=Date.now();
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!form.checkValidity()){fmsg.textContent='Please fill all fields with a valid email.';return}
+    var btn=form.querySelector('button');btn.disabled=true;fmsg.textContent='Sending…';
+    fetch('contact.php',{method:'POST',body:new FormData(form)}).then(function(r){return r.json()}).then(function(d){
+      fmsg.textContent=d.message;if(d.ok){form.reset();document.getElementById('ft').value=Date.now()}
+    }).catch(function(){fmsg.textContent='Could not send right now. Please try again later.'}).finally(function(){btn.disabled=false});
+  });
 
   // reveal + counters
   var io=new IntersectionObserver(function(es){es.forEach(function(e){
