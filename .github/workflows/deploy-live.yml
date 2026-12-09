@@ -23,4 +23,10 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           local-dir: ./site/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            **/._*
+            **/node_modules/**
           server-dir: ${{ vars.LIVE_DIR || 'public_html/' }}
